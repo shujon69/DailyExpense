@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#059669">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="খরচের হিসাব">
+<title>Daily Expense Calculate · দৈনন্দিন খরচের হিসাব</title>
+<style>
+/* ===== iOS 17/18-style Design Tokens ===== */
+:root {
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-decel: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --emerald-500: #10b981;
+  --emerald-600: #059669;
+  --teal-600: #0d9488;
+  --rose-500: #f43f5e;
+  --rose-600: #e11d48;
+  --pink-600: #db2777;
+  --gray-900: #111827;
+  --gray-700: #374151;
+  --gray-500: #6b7280;
+  --gray-400: #9ca3af;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+
+body {
+  background: linear-gradient(160deg, #fdf2f8 0%, #ecfdf5 35%, #fff7ed 70%, #fef2f2 100%);
+  background-attachment: fixed;
+  color: var(--gray-900);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+button, [role="button"] { touch-action: manipulation; }
+button, a, input, select, textarea { min-height: 44px; }
+
+/* ===== Glass effect ===== */
+.glass {
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05), 0 8px 32px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.6);
+}
+.glass-strong {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+
+/* ===== Header ===== */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: calc(env(safe-area-inset-top) + 8px) 16px 12px;
+}
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.logo-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #10b981, #14b8a6, #f43f5e);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(16,185,129,0.3);
+  font-weight: 700;
+  font-size: 20px;
+  color: white;
+}
+.logo-text { min-width: 0; }
+.logo-text h1 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gray-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.logo-text p {
+  font-size: 10px;
+  color: var(--gray-500);
+}
+.btn-row { display: flex; gap: 6px; flex-shrink: 0; }
+.btn-income, .btn-expense {
+  height: 36px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 9999px;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: transform 150ms var(--ease-standard);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+.btn-income { background: linear-gradient(135deg, #10b981, #16a34a); }
+.btn-expense { background: linear-gradient(135deg, #f43f5e, #db2777); }
+.btn-income:active, .btn-expense:active { transform: scale(0.96); }
+
+.balance-pill {
+  margin: 12px auto 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+.balance-pill.positive { background: rgba(16,185,129,0.15); color: #047857; }
+.balance-pill.negative { background: rgba(244,63,94,0.15); color: #be123c; }
+
+/* ===== Main ===== */
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 1024px;
+  margin: 0 auto;
+  padding: 16px 16px 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Summary cards */
+.cards-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.card-sum {
+  border-radius: 16px;
+  padding: 14px;
+  color: white;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+.card-sum::before {
+  content: '';
+  position: absolute;
+  top: -16px;
+  right: -16px;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+}
+.card-sum.income { background: linear-gradient(135deg, #10b981, #16a34a); }
+.card-sum.expense { background: linear-gradient(135deg, #f43f5e, #db2777); }
+.card-sum-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: rgba(255,255,255,0.9);
+}
+.card-sum-value {
+  font-size: 20px;
+  font-weight: 700;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.card-sum-sub {
+  font-size: 10px;
+  color: rgba(255,255,255,0.75);
+  margin-top: 2px;
+}
+
+/* Period cards */
+.cards-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.period-card {
+  border-radius: 14px;
+  padding: 10px 6px;
+  text-align: center;
+}
+.period-card-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.period-card-income {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--emerald-600);
+  font-variant-numeric: tabular-nums;
+}
+.period-card-expense {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--rose-500);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+/* Search */
+.search-wrap { position: relative; }
+.search-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 36px 0 36px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.5);
+  font-size: 14px;
+  background: rgba(255,255,255,0.65);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  outline: none;
+  color: var(--gray-900);
+}
+.search-input::placeholder { color: var(--gray-400); }
+.search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: var(--gray-400);
+  pointer-events: none;
+}
+
+/* Segmented control */
+.segmented {
+  position: relative;
+  display: flex;
+  background: rgba(118,118,118,0.12);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+.seg-btn {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding: 6px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgba(0,0,0,0.5);
+  cursor: pointer;
+  border-radius: 7px;
+  position: relative;
+  z-index: 1;
+  min-height: auto;
+  transition: color 200ms var(--ease-standard);
+}
+.seg-btn.active { color: rgba(0,0,0,0.95); }
+.seg-thumb {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  background: white;
+  border-radius: 7px;
+  box-shadow: 0 3px 8px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.06);
+  transition: left 320ms var(--ease-spring), width 320ms var(--ease-spring);
+  z-index: 0;
+}
+
+/* Timeline */
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  margin-bottom: 4px;
+}
+.list-title {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--gray-500);
+  letter-spacing: 0.5px;
+}
+.list-totals { display: flex; gap: 8px; font-size: 11px; font-weight: 600; }
+.list-totals .inc { color: var(--emerald-600); }
+.list-totals .exp { color: var(--rose-500); }
+
+.timeline {
+  max-height: 55dvh;
+  overflow-y: auto;
+  padding-right: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  -webkit-overflow-scrolling: touch;
+}
+.timeline::-webkit-scrollbar { width: 4px; }
+.timeline::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 9999px; }
+
+.day-group {}
+.day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 12px;
+  margin-bottom: 6px;
+}
+.day-date {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-500);
+  text-transform: uppercase;
+}
+.day-totals { display: flex; gap: 8px; font-size: 11px; font-weight: 600; }
+.day-totals .inc { color: var(--emerald-600); }
+.day-totals .exp { color: var(--rose-500); }
+
+.day-items {
+  border-radius: 16px;
+  overflow: hidden;
+}
+.day-items.glass {
+  display: flex;
+  flex-direction: column;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: rgba(255,255,255,0.8);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 0.5px solid rgba(0,0,0,0.06);
+  transition: background 150ms var(--ease-standard);
+}
+.item:last-child { border-bottom: none; }
+.item:active { background: rgba(0,0,0,0.04); }
+
+.item-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 700;
+  font-size: 16px;
+}
+.item-content { flex: 1; min-width: 0; }
+.item-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gray-900);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-desc {
+  font-size: 12px;
+  color: var(--gray-500);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-date {
+  font-size: 10px;
+  color: var(--gray-400);
+}
+.item-amount {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.item-amount.expense { color: var(--rose-500); }
+.item-amount.income { color: var(--emerald-600); }
+.item-actions {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+  opacity: 0.6;
+  transition: opacity 200ms;
+}
+.item:hover .item-actions { opacity: 1; }
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  min-height: auto;
+  transition: background 150ms;
+}
+.icon-btn svg { width: 14px; height: 14px; }
+.icon-btn.edit:hover { background: rgba(16,185,129,0.15); }
+.icon-btn.delete:hover { background: rgba(244,63,94,0.15); }
+.icon-btn.edit svg { color: var(--emerald-600); }
+.icon-btn.delete svg { color: var(--rose-500); }
+
+/* Empty state */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 16px;
+  text-align: center;
+}
+.empty-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 9999px;
+  background: rgba(255,255,255,0.65);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  font-size: 36px;
+  color: var(--emerald-500);
+  opacity: 0.5;
+}
+.empty-title { font-size: 14px; font-weight: 600; color: var(--gray-700); }
+.empty-sub { font-size: 12px; color: var(--gray-500); margin-top: 4px; }
+
+/* FAB */
+.fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
+  width: 56px;
+  height: 56px;
+  border-radius: 9999px;
+  border: none;
+  background: linear-gradient(135deg, #f43f5e, #db2777);
+  color: white;
+  font-size: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(244,63,94,0.4);
+  z-index: 30;
+  transition: transform 150ms var(--ease-standard);
+  animation: fab-pulse 3s ease-in-out infinite;
+}
+.fab:active { transform: scale(0.92); }
+@keyframes fab-pulse {
+  0%, 100% { box-shadow: 0 8px 20px rgba(244,63,94,0.4); }
+  50% { box-shadow: 0 8px 28px rgba(244,63,94,0.6); }
+}
+
+/* Bottom nav */
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding-bottom: env(safe-area-inset-bottom);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0 16px;
+}
+.nav-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px;
+  min-height: 56px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  position: relative;
+  color: var(--gray-400);
+  transition: color 200ms;
+}
+.nav-tab.active { color: var(--emerald-600); }
+.nav-tab.active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 4px;
+  background: var(--emerald-600);
+  border-radius: 9999px;
+  transition: all 320ms var(--ease-spring);
+}
+.nav-tab svg { width: 20px; height: 20px; transition: transform 320ms var(--ease-spring); }
+.nav-tab.active svg { transform: scale(1.1); }
+.nav-tab-label { font-size: 10px; font-weight: 500; }
+
+/* ===== Bottom Sheet ===== */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0,0,0,0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  animation: backdrop-in 280ms var(--ease-decel);
+}
+@keyframes backdrop-in {
+  from { opacity: 0; backdrop-filter: blur(0px); }
+  to { opacity: 1; }
+}
+.sheet {
+  width: 100%;
+  max-width: 448px;
+  max-height: 90dvh;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -8px 40px rgba(0,0,0,0.2);
+  display: flex;
+  flex-direction: column;
+  animation: sheet-up 380ms var(--ease-spring);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); opacity: 0.5; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.grabber {
+  width: 36px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(120,120,120,0.35);
+  margin: 8px auto 4px;
+}
+.sheet-title {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--gray-900);
+  padding: 4px 20px 8px;
+}
+.sheet-sub {
+  text-align: center;
+  font-size: 12px;
+  color: var(--gray-500);
+  padding: 0 20px 16px;
+}
+.sheet-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 20px 24px;
+}
+
+/* Form */
+.field { margin-bottom: 16px; }
+.field-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gray-500);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+.amount-box {
+  border-radius: 16px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255,255,255,0.65);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.5);
+}
+.amount-box.expense { border-color: rgba(244,63,94,0.3); }
+.amount-box.income { border-color: rgba(16,185,129,0.3); }
+.amount-currency { font-size: 24px; color: var(--gray-400); }
+.amount-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  text-align: center;
+  font-size: 36px;
+  font-weight: 700;
+  width: 128px;
+  color: var(--gray-900);
+  font-family: inherit;
+}
+.amount-input::placeholder { color: rgba(0,0,0,0.2); }
+.amount-input.expense { color: var(--gray-900); }
+.amount-input.income { color: var(--emerald-600); }
+.amount-input.blocked { color: var(--rose-600); }
+
+.balance-hint {
+  font-size: 11px;
+  text-align: center;
+  color: var(--gray-500);
+  margin-top: 8px;
+}
+.balance-hint .ok { color: var(--emerald-600); font-weight: 600; }
+.balance-hint .bad { color: var(--rose-600); font-weight: 600; }
+
+.warning-banner {
+  background: rgba(244,63,94,0.08);
+  border: 1px solid rgba(244,63,94,0.2);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  animation: scale-in 280ms var(--ease-spring);
+}
+@keyframes scale-in {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.warning-banner-icon { color: var(--rose-500); flex-shrink: 0; margin-top: 2px; }
+.warning-banner-text { font-size: 12px; }
+.warning-banner-text strong { color: #be123c; display: block; margin-bottom: 2px; }
+.warning-banner-text span { color: var(--rose-600); }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 12px 0;
+}
+.chip {
+  padding: 0 12px;
+  height: 36px;
+  border-radius: 9999px;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: auto;
+  transition: transform 150ms var(--ease-standard);
+}
+.chip:active { transform: scale(0.96); }
+.chip.expense { background: rgba(244,63,94,0.08); color: #be123c; }
+.chip.income { background: rgba(16,185,129,0.08); color: #047857; }
+.chip.selected.expense { background: var(--rose-500); color: white; box-shadow: 0 2px 8px rgba(244,63,94,0.3); }
+.chip.selected.income { background: var(--emerald-600); color: white; box-shadow: 0 2px 8px rgba(16,185,129,0.3); }
+.chip:disabled {
+  background: rgba(0,0,0,0.04);
+  color: rgba(0,0,0,0.3);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.input, .textarea {
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.5);
+  background: rgba(255,255,255,0.65);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--gray-900);
+  outline: none;
+}
+.textarea { resize: none; min-height: 60px; }
+
+.sheet-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+.btn-cancel, .btn-submit {
+  height: 48px;
+  border: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 150ms var(--ease-standard);
+}
+.btn-cancel {
+  flex: 1;
+  background: rgba(255,255,255,0.65);
+  border: 1px solid rgba(255,255,255,0.5);
+  color: var(--gray-700);
+}
+.btn-submit {
+  flex: 2;
+  color: white;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+.btn-submit.expense { background: linear-gradient(135deg, #f43f5e, #db2777); }
+.btn-submit.income { background: linear-gradient(135deg, #10b981, #16a34a); }
+.btn-submit:disabled {
+  background: rgba(0,0,0,0.1);
+  color: rgba(0,0,0,0.4);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn-cancel:active, .btn-submit:active:not(:disabled) { transform: scale(0.98); }
+
+/* Dynamic Island */
+.island {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  background: #000;
+  color: white;
+  border-radius: 9999px;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+  animation: scale-in 320ms var(--ease-spring);
+}
+.island svg { width: 14px; height: 14px; }
+
+/* Stats tab */
+.stats-balance-card {
+  border-radius: 16px;
+  padding: 16px;
+  color: white;
+  background: linear-gradient(135deg, #10b981, #14b8a6, #06b6d4);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+}
+.stats-balance-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.8);
+  letter-spacing: 0.5px;
+}
+.stats-balance-value {
+  font-size: 30px;
+  font-weight: 700;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.stats-balance-row {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.stats-balance-row span { color: rgba(255,255,255,0.8); }
+
+.section-card {
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.section-title svg { width: 16px; height: 16px; }
+.section-sub { font-size: 12px; color: var(--gray-500); margin-bottom: 16px; }
+
+.breakdown-item { margin-bottom: 12px; }
+.breakdown-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.breakdown-name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.breakdown-dot { width: 12px; height: 12px; border-radius: 9999px; flex-shrink: 0; }
+.breakdown-badge {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  border: 1px solid rgba(0,0,0,0.1);
+  font-weight: 500;
+}
+.breakdown-amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.breakdown-amount.income { color: var(--emerald-700); }
+.breakdown-amount.expense { color: var(--rose-600); }
+.breakdown-pct { font-size: 10px; color: var(--gray-500); }
+.breakdown-bar {
+  height: 10px;
+  border-radius: 9999px;
+  background: rgba(0,0,0,0.06);
+  overflow: hidden;
+}
+.breakdown-bar-fill {
+  height: 100%;
+  border-radius: 9999px;
+  transition: width 700ms var(--ease-spring);
+}
+
+/* Confirm dialog */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: rgba(0,0,0,0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: backdrop-in 200ms;
+}
+.confirm-card {
+  width: 100%;
+  max-width: 320px;
+  background: rgba(255,255,255,0.92);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border-radius: 24px;
+  padding: 24px 20px 16px;
+  text-align: center;
+  animation: scale-in 280ms var(--ease-spring);
+}
+.confirm-title { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+.confirm-desc { font-size: 13px; color: var(--gray-500); margin-bottom: 20px; }
+.confirm-actions { display: flex; flex-direction: column; gap: 8px; }
+.confirm-btn {
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+.confirm-btn.cancel { background: rgba(0,0,0,0.05); color: var(--gray-700); }
+.confirm-btn.delete { background: var(--rose-500); color: white; }
+.confirm-btn:active { transform: scale(0.98); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header glass">
+  <div class="header-row">
+    <div class="logo-wrap">
+      <div class="logo">৳</div>
+      <div class="logo-text">
+        <h1>খরচের হিসাব</h1>
+        <p>Daily Expense Calculate</p>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-income" onclick="openSheet('add-income')">↓ ইনকাম</button>
+      <button class="btn-expense" onclick="openSheet('add-expense')">↑ খরচ</button>
+    </div>
+  </div>
+  <div style="text-align:center">
+    <div id="balancePill" class="balance-pill positive">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12V7H5a2 2 0 010-4h14v4"/><path d="M3 5v14a2 2 0 002 2h16v-5"/><path d="M18 12a2 2 0 100 4 2 2 0 000-4z"/></svg>
+      <span>ব্যালেন্স:</span>
+      <span id="balanceValue">৳ ০</span>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- HOME VIEW -->
+  <div id="homeView">
+    <div class="cards-2">
+      <div class="card-sum income">
+        <div class="card-sum-title">মোট ইনকাম</div>
+        <div class="card-sum-value" id="totalIncome">৳ ০</div>
+        <div class="card-sum-sub" id="incomeCount">0 টি এন্ট্রি</div>
+      </div>
+      <div class="card-sum expense">
+        <div class="card-sum-title">মোট খরচ</div>
+        <div class="card-sum-value" id="totalExpense">৳ ০</div>
+        <div class="card-sum-sub" id="expenseCount">0 টি এন্ট্রি</div>
+      </div>
+    </div>
+
+    <div class="cards-3" id="periodCards"></div>
+
+    <div class="search-wrap">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input class="search-input" id="searchInput" placeholder="খরচ বা ইনকাম খুঁজুন..." oninput="render()">
+    </div>
+
+    <div class="segmented" id="filterSegmented"></div>
+
+    <div>
+      <div class="list-header">
+        <div class="list-title">লেনদেনের তালিকা</div>
+        <div class="list-totals">
+          <span class="inc" id="listInc">+৳ ০</span>
+          <span class="exp" id="listExp">−৳ ০</span>
+        </div>
+      </div>
+      <div id="timeline" class="timeline"></div>
+    </div>
+  </div>
+
+  <!-- STATS VIEW -->
+  <div id="statsView" style="display:none">
+    <div class="stats-balance-card">
+      <div class="stats-balance-label">বর্তমান ব্যালেন্স</div>
+      <div class="stats-balance-value" id="statsBalance">৳ ০</div>
+      <div class="stats-balance-row">
+        <span>↓ ইনকাম:</span><strong id="statsIncome">৳ ০</strong>
+        <span style="margin-left:auto">↑ খরচ:</span><strong id="statsExpense">৳ ০</strong>
+      </div>
+    </div>
+    <div class="section-card glass">
+      <div class="section-title" style="color:var(--emerald-600)">↓ ইনকামের উৎস অনুযায়ী</div>
+      <div id="incomeBreakdown"></div>
+    </div>
+    <div class="section-card glass">
+      <div class="section-title" style="color:var(--rose-500)">↑ ক্যাটাগরি অনুযায়ী খরচ</div>
+      <div class="section-sub">মোট খরচ: <span id="statsTotalExpense">৳ ০</span></div>
+      <div id="expenseBreakdown"></div>
+    </div>
+  </div>
+</main>
+
+<!-- FAB -->
+<button class="fab" onclick="openSheet('add-expense')" aria-label="নতুন খরচ">+</button>
+
+<!-- Bottom Nav -->
+<nav class="bottom-nav glass">
+  <button class="nav-tab active" id="tabHome" onclick="switchTab('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span class="nav-tab-label">হোম</span>
+  </button>
+  <button class="nav-tab" id="tabStats" onclick="switchTab('stats')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    <span class="nav-tab-label">পরিসংখ্যান</span>
+  </button>
+</nav>
+
+<!-- Sheet container -->
+<div id="sheetContainer"></div>
+<!-- Confirm dialog container -->
+<div id="confirmContainer"></div>
+<!-- Island container -->
+<div id="islandContainer"></div>
+
+<script>
+// ===== Data Layer (localStorage) =====
+const STORAGE_KEY = 'dec-data-v1';
+let state = { expenses: [], incomes: [] };
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = JSON.parse(raw);
+  } catch(e) { console.warn('Load failed:', e); }
+}
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ===== Constants =====
+const CATEGORIES = ['খাবার','যাতায়াত','বাজার','বিল','চিকিৎসা','শিক্ষা','বিনোদন','পোশাক','অন্যান্য'];
+const SOURCES = ['বেতন','ব্যবসা','ফ্রিল্যান্স','ভাড়া','উপহার','বোনাস','সুদ','অন্যান্য'];
+const CAT_COLORS = {'খাবার':'#ef4444','যাতায়াত':'#f59e0b','বাজার':'#10b981','বিল':'#8b5cf6','চিকিৎসা':'#ec4899','শিক্ষা':'#0ea5e9','বিনোদন':'#f97316','পোশাক':'#14b8a6','অন্যান্য':'#64748b'};
+const SRC_COLORS = {'বেতন':'#059669','ব্যবসা':'#0891b2','ফ্রিল্যান্স':'#7c3aed','ভাড়া':'#ca8a04','উপহার':'#db2777','বোনাস':'#16a34a','সুদ':'#0d9488','অন্যান্য':'#475569'};
+
+// ===== Helpers =====
+function bnNum(n) {
+  return new Intl.NumberFormat('bn-BD', { maximumFractionDigits: 2 }).format(n || 0);
+}
+function fmtCur(n) { return '৳ ' + bnNum(n); }
+function fmtDate(d) {
+  return new Intl.DateTimeFormat('bn-BD', { year:'numeric', month:'short', day:'numeric' }).format(new Date(d));
+}
+function fmtDateLong(d) {
+  return new Intl.DateTimeFormat('bn-BD', { year:'numeric', month:'long', day:'numeric' }).format(new Date(d));
+}
+function todayISO() {
+  const d = new Date();
+  const tz = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - tz).toISOString().split('T')[0];
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function haptic(p) { if (navigator.vibrate) try { navigator.vibrate(p); } catch(e){} }
+
+function getColor(kind, name) {
+  return kind === 'income' ? (SRC_COLORS[name] || '#475569') : (CAT_COLORS[name] || '#64748b');
+}
+
+// ===== Filter state =====
+let dateFilter = 'all';
+let searchQuery = '';
+let activeTab = 'home';
+
+function getDateRange() {
+  if (dateFilter === 'all') return { from: null, to: null };
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  if (dateFilter === 'today') return { from: todayStart, to: todayEnd };
+  const dow = now.getDay();
+  const ws = new Date(todayStart); ws.setDate(ws.getDate() - dow);
+  const we = new Date(ws); we.setDate(ws.getDate() + 6); we.setHours(23,59,59,999);
+  if (dateFilter === 'week') return { from: ws, to: we };
+  const ms = new Date(now.getFullYear(), now.getMonth(), 1);
+  const me = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+  if (dateFilter === 'month') return { from: ms, to: me };
+  return { from: null, to: null };
+}
+
+function inRange(date, range) {
+  if (!range.from && !range.to) return true;
+  const d = new Date(date);
+  if (range.from && d < range.from) return false;
+  if (range.to && d > range.to) return false;
+  return true;
+}
+
+// ===== Summary =====
+function getSummary() {
+  const range = getDateRange();
+  const allExp = state.expenses;
+  const allInc = state.incomes;
+
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+  const dow = now.getDay();
+  const ws = new Date(todayStart); ws.setDate(ws.getDate() - dow);
+  const we = new Date(ws); we.setDate(ws.getDate() + 6); we.setHours(23,59,59,999);
+  const ms = new Date(now.getFullYear(), now.getMonth(), 1);
+  const me = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+
+  const sumRange = (arr, s, e) => arr.filter(x => { const d = new Date(x.date); return d >= s && d <= e; }).reduce((a,x) => a + x.amount, 0);
+
+  const todayExpense = sumRange(allExp, todayStart, todayEnd);
+  const weekExpense = sumRange(allExp, ws, we);
+  const monthExpense = sumRange(allExp, ms, me);
+  const totalExpense = allExp.reduce((a,x) => a + x.amount, 0);
+
+  const todayIncome = sumRange(allInc, todayStart, todayEnd);
+  const weekIncome = sumRange(allInc, ws, we);
+  const monthIncome = sumRange(allInc, ms, me);
+  const totalIncome = allInc.reduce((a,x) => a + x.amount, 0);
+
+  // Filtered totals (within date range + search)
+  const filteredExp = allExp.filter(x => inRange(x.date, range));
+  const filteredInc = allInc.filter(x => inRange(x.date, range));
+  const listExp = filteredExp.filter(matchesSearch);
+  const listInc = filteredInc.filter(matchesSearch);
+  const listExpTotal = listExp.reduce((a,x) => a + x.amount, 0);
+  const listIncTotal = listInc.reduce((a,x) => a + x.amount, 0);
+
+  // Category breakdown
+  const catMap = {};
+  filteredExp.forEach(x => { catMap[x.category] = catMap[x.category] || { total: 0, count: 0 }; catMap[x.category].total += x.amount; catMap[x.category].count++; });
+  const byCategory = Object.entries(catMap).map(([k,v]) => ({ category: k, ...v })).sort((a,b) => b.total - a.total);
+
+  const srcMap = {};
+  filteredInc.forEach(x => { srcMap[x.source] = srcMap[x.source] || { total: 0, count: 0 }; srcMap[x.source].total += x.amount; srcMap[x.source].count++; });
+  const bySource = Object.entries(srcMap).map(([k,v]) => ({ source: k, ...v })).sort((a,b) => b.total - a.total);
+
+  return {
+    todayExpense, weekExpense, monthExpense, totalExpense,
+    todayIncome, weekIncome, monthIncome, totalIncome,
+    balance: totalIncome - totalExpense,
+    expenseCount: allExp.length, incomeCount: allInc.length,
+    listExpTotal, listIncTotal,
+    listExp, listInc, byCategory, bySource
+  };
+}
+
+function matchesSearch(item) {
+  if (!searchQuery) return true;
+  const q = searchQuery.toLowerCase();
+  const name = item.category || item.source || '';
+  return name.toLowerCase().includes(q) || (item.description && item.description.toLowerCase().includes(q));
+}
+
+// ===== Render =====
+function render() {
+  const s = getSummary();
+
+  // Balance pill
+  document.getElementById('balanceValue').textContent = fmtCur(s.balance);
+  const pill = document.getElementById('balancePill');
+  pill.classList.toggle('positive', s.balance >= 0);
+  pill.classList.toggle('negative', s.balance < 0);
+
+  // Summary cards
+  document.getElementById('totalIncome').textContent = fmtCur(s.totalIncome);
+  document.getElementById('totalExpense').textContent = fmtCur(s.totalExpense);
+  document.getElementById('incomeCount').textContent = s.incomeCount + ' টি এন্ট্রি';
+  document.getElementById('expenseCount').textContent = s.expenseCount + ' টি এন্ট্রি';
+
+  // Period cards
+  document.getElementById('periodCards').innerHTML = `
+    <div class="period-card glass">
+      <div class="period-card-label">আজ</div>
+      <div class="period-card-income">+${bnNum(s.todayIncome)}</div>
+      <div class="period-card-expense">−${bnNum(s.todayExpense)}</div>
+    </div>
+    <div class="period-card glass">
+      <div class="period-card-label">সপ্তাহ</div>
+      <div class="period-card-income">+${bnNum(s.weekIncome)}</div>
+      <div class="period-card-expense">−${bnNum(s.weekExpense)}</div>
+    </div>
+    <div class="period-card glass">
+      <div class="period-card-label">মাস</div>
+      <div class="period-card-income">+${bnNum(s.monthIncome)}</div>
+      <div class="period-card-expense">−${bnNum(s.monthExpense)}</div>
+    </div>
+  `;
+
+  // List totals
+  document.getElementById('listInc').textContent = '+' + fmtCur(s.listIncTotal);
+  document.getElementById('listExp').textContent = '−' + fmtCur(s.listExpTotal);
+
+  // Timeline
+  const timeline = document.getElementById('timeline');
+  const allItems = [
+    ...s.listExp.map(x => ({ kind: 'expense', item: x })),
+    ...s.listInc.map(x => ({ kind: 'income', item: x }))
+  ].sort((a, b) => new Date(b.item.date) - new Date(a.item.date));
+
+  if (allItems.length === 0) {
+    timeline.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">📋</div>
+        <div class="empty-title">${searchQuery ? 'কোনো ফলাফল পাওয়া যায়নি' : 'কোনো লেনদেন নেই'}</div>
+        <div class="empty-sub">${searchQuery ? 'অন্য শব্দ দিয়ে খুঁজে দেখুন' : 'উপরের ইনকাম/খরচ বাটন দিয়ে শুরু করুন'}</div>
+      </div>`;
+  } else {
+    // Group by date
+    const groups = {};
+    allItems.forEach(t => {
+      const key = fmtDateLong(t.item.date);
+      if (!groups[key]) groups[key] = [];
+      groups[key].push(t);
+    });
+    let html = '';
+    Object.entries(groups).forEach(([date, items]) => {
+      const di = items.filter(t => t.kind === 'income').reduce((a,t) => a + t.item.amount, 0);
+      const de = items.filter(t => t.kind === 'expense').reduce((a,t) => a + t.item.amount, 0);
+      html += `<div class="day-group">
+        <div class="day-header">
+          <span class="day-date">${date}</span>
+          <div class="day-totals">
+            ${di > 0 ? `<span class="inc">+${fmtCur(di)}</span>` : ''}
+            ${de > 0 ? `<span class="exp">−${fmtCur(de)}</span>` : ''}
+          </div>
+        </div>
+        <div class="day-items glass">`;
+      items.forEach(t => {
+        const name = t.kind === 'income' ? t.item.source : t.item.category;
+        const color = getColor(t.kind, name);
+        const sign = t.kind === 'income' ? '+' : '−';
+        const cls = t.kind === 'income' ? 'income' : 'expense';
+        const icon = t.kind === 'income' ? '↓' : '↑';
+        html += `<div class="item">
+          <div class="item-icon" style="background:${color}1a;color:${color}">${icon}</div>
+          <div class="item-content">
+            <div class="item-title">${name}</div>
+            ${t.item.description ? `<div class="item-desc">${t.item.description}</div>` : ''}
+            <div class="item-date">${fmtDate(t.item.date)}</div>
+          </div>
+          <div class="item-amount ${cls}">${sign}${fmtCur(t.item.amount)}</div>
+          <div class="item-actions">
+            <button class="icon-btn edit" onclick="editItem('${t.kind}','${t.item.id}')" aria-label="সম্পাদনা">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            </button>
+            <button class="icon-btn delete" onclick="confirmDelete('${t.kind}','${t.item.id}')" aria-label="মুছুন">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-2 14a2 2 0 01-2 2H9a2 2 0 01-2-2L5 6"/></svg>
+            </button>
+          </div>
+        </div>`;
+      });
+      html += `</div></div>`;
+    });
+    timeline.innerHTML = html;
+  }
+
+  // Stats view
+  document.getElementById('statsBalance').textContent = fmtCur(s.balance);
+  document.getElementById('statsIncome').textContent = fmtCur(s.totalIncome);
+  document.getElementById('statsExpense').textContent = fmtCur(s.totalExpense);
+  document.getElementById('statsTotalExpense').textContent = fmtCur(s.totalExpense);
+
+  const maxCat = Math.max(...s.byCategory.map(x => x.total), 1);
+  const maxSrc = Math.max(...s.bySource.map(x => x.total), 1);
+
+  document.getElementById('incomeBreakdown').innerHTML = s.bySource.length === 0
+    ? '<div style="text-align:center;padding:24px;color:var(--gray-500);font-size:13px">এখনও কোনো ইনকাম নেই</div>'
+    : s.bySource.map(c => {
+        const color = getColor('income', c.source);
+        const pct = (c.total / maxSrc) * 100;
+        const share = s.totalIncome > 0 ? (c.total / s.totalIncome * 100).toFixed(1) : '0.0';
+        return `<div class="breakdown-item">
+          <div class="breakdown-row">
+            <div class="breakdown-name">
+              <span class="breakdown-dot" style="background:${color}"></span>
+              <span>${c.source}</span>
+              <span class="breakdown-badge">${c.count}</span>
+            </div>
+            <div>
+              <div class="breakdown-amount income">+${fmtCur(c.total)}</div>
+              <div class="breakdown-pct" style="text-align:right">${share}%</div>
+            </div>
+          </div>
+          <div class="breakdown-bar"><div class="breakdown-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+        </div>`;
+      }).join('');
+
+  document.getElementById('expenseBreakdown').innerHTML = s.byCategory.length === 0
+    ? '<div style="text-align:center;padding:24px;color:var(--gray-500);font-size:13px">কোনো খরচ নেই</div>'
+    : s.byCategory.map(c => {
+        const color = getColor('expense', c.category);
+        const pct = (c.total / maxCat) * 100;
+        const share = s.totalExpense > 0 ? (c.total / s.totalExpense * 100).toFixed(1) : '0.0';
+        return `<div class="breakdown-item">
+          <div class="breakdown-row">
+            <div class="breakdown-name">
+              <span class="breakdown-dot" style="background:${color}"></span>
+              <span>${c.category}</span>
+              <span class="breakdown-badge">${c.count}</span>
+            </div>
+            <div>
+              <div class="breakdown-amount expense">−${fmtCur(c.total)}</div>
+              <div class="breakdown-pct" style="text-align:right">${share}%</div>
+            </div>
+          </div>
+          <div class="breakdown-bar"><div class="breakdown-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+        </div>`;
+      }).join('');
+
+  renderSegmented();
+}
+
+function renderSegmented() {
+  const opts = [
+    { key: 'all', label: 'সব' },
+    { key: 'today', label: 'আজ' },
+    { key: 'week', label: 'সপ্তাহ' },
+    { key: 'month', label: 'মাস' },
+  ];
+  const container = document.getElementById('filterSegmented');
+  container.innerHTML = '<div class="seg-thumb" id="segThumb"></div>' + opts.map(o =>
+    `<button class="seg-btn ${dateFilter === o.key ? 'active' : ''}" onclick="setFilter('${o.key}')">${o.label}</button>`
+  ).join('');
+  // Position thumb
+  setTimeout(() => {
+    const active = container.querySelector('.seg-btn.active');
+    const thumb = document.getElementById('segThumb');
+    if (active && thumb) {
+      thumb.style.left = active.offsetLeft + 'px';
+      thumb.style.width = active.offsetWidth + 'px';
+    }
+  }, 0);
+}
+
+function setFilter(k) { haptic(8); dateFilter = k; render(); }
+
+function switchTab(tab) {
+  haptic(8);
+  activeTab = tab;
+  document.getElementById('homeView').style.display = tab === 'home' ? '' : 'none';
+  document.getElementById('statsView').style.display = tab === 'stats' ? '' : 'none';
+  document.getElementById('tabHome').classList.toggle('active', tab === 'home');
+  document.getElementById('tabStats').classList.toggle('active', tab === 'stats');
+  render();
+}
+
+// Search
+document.getElementById('searchInput').addEventListener('input', e => { searchQuery = e.target.value; render(); });
+
+// ===== Sheet (Add/Edit) =====
+let sheetMode = null;
+let editingId = null;
+let formAmount = '';
+let formCategory = 'খাবার';
+let formSource = 'বেতন';
+let formDescription = '';
+let formDate = todayISO();
+
+function openSheet(mode, kind, id) {
+  haptic(8);
+  sheetMode = mode;
+  editingId = id || null;
+  if (mode === 'edit-expense' || mode === 'edit-income') {
+    const arr = mode === 'edit-expense' ? state.expenses : state.incomes;
+    const item = arr.find(x => x.id === id);
+    if (!item) return;
+    formAmount = String(item.amount);
+    formDescription = item.description || '';
+    formDate = new Date(new Date(item.date).getTime() - new Date(item.date).getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    if (mode === 'edit-expense') formCategory = item.category;
+    else formSource = item.source;
+  } else {
+    formAmount = '';
+    formCategory = 'খাবার';
+    formSource = 'বেতন';
+    formDescription = '';
+    formDate = todayISO();
+  }
+  renderSheet();
+}
+
+function closeSheet() {
+  sheetMode = null;
+  editingId = null;
+  document.getElementById('sheetContainer').innerHTML = '';
+}
+
+function renderSheet() {
+  const isExpense = sheetMode === 'add-expense' || sheetMode === 'edit-expense';
+  const isIncome = sheetMode === 'add-income' || sheetMode === 'edit-income';
+  const isEdit = sheetMode === 'edit-expense' || sheetMode === 'edit-income';
+  const title = isEdit
+    ? (isExpense ? 'খরচ সম্পাদনা' : 'ইনকাম সম্পাদনা')
+    : (isExpense ? 'নতুন খরচ যোগ করুন' : 'নতুন ইনকাম যোগ করুন');
+  const sub = isEdit
+    ? 'তথ্য পরিবর্তন করে সেভ করুন'
+    : (isExpense ? 'আপনার নতুন খরচের বিবরণ লিখুন' : 'আপনার নতুন ইনকামের বিবরণ লিখুন');
+
+  const s = getSummary();
+  const currentBalance = s.balance;
+  const editingOrigAmount = isEdit && editingId
+    ? (isExpense ? state.expenses.find(x => x.id === editingId)?.amount : state.incomes.find(x => x.id === editingId)?.amount) || 0
+    : 0;
+  const effectiveBalance = isExpense ? currentBalance + editingOrigAmount : currentBalance;
+  const proposedAmount = parseFloat(formAmount) || 0;
+  const wouldExceed = isExpense && proposedAmount > effectiveBalance;
+
+  let balanceHint = '';
+  if (formAmount && !isNaN(proposedAmount) && proposedAmount > 0) {
+    if (isExpense) {
+      const newBal = effectiveBalance - proposedAmount;
+      balanceHint = `<div class="balance-hint">খরচের পর ব্যালেন্স হবে: <span class="${wouldExceed ? 'bad' : 'ok'}">${fmtCur(newBal)}</span></div>`;
+    } else {
+      const newBal = currentBalance + proposedAmount;
+      balanceHint = `<div class="balance-hint">ইনকামের পর ব্যালেন্স হবে: <span class="ok">${fmtCur(newBal)}</span></div>`;
+    }
+  }
+
+  // Quick chips
+  const chips = [50, 100, 200, 500, 1000, 5000];
+  let chipsHtml = '';
+  if (sheetMode === 'add-expense' || sheetMode === 'add-income') {
+    chipsHtml = '<div class="chips">' + chips.map(amt => {
+      const blocked = sheetMode === 'add-expense' && amt > currentBalance;
+      const cls = isExpense ? 'expense' : 'income';
+      return `<button type="button" class="chip ${cls}" ${blocked ? 'disabled' : ''} onclick="setAmount('${amt}')">৳ ${amt}</button>`;
+    }).join('') + '</div>';
+  }
+
+  // Category/Source chips
+  const chips2 = isExpense ? CATEGORIES : SOURCES;
+  const selected = isExpense ? formCategory : formSource;
+  const chips2Html = '<div class="chips">' + chips2.map(name => {
+    const color = getColor(isExpense ? 'expense' : 'income', name);
+    const sel = (isExpense ? formCategory : formSource) === name;
+    const cls = isExpense ? 'expense' : 'income';
+    return `<button type="button" class="chip ${cls} ${sel ? 'selected' : ''}" style="${sel ? `background:${color};color:white;box-shadow:0 2px 8px ${color}40` : `background:${color}1a;color:${color}`}" onclick="setCat('${name}')">${sel ? '✓ ' : ''}${name}</button>`;
+  }).join('') + '</div>';
+
+  const submitLabel = wouldExceed ? 'ব্যালেন্স অপর্যাপ্ত' : (isEdit ? 'আপডেট করুন' : (isExpense ? 'খরচ যোগ করুন' : 'ইনকাম যোগ করুন'));
+
+  document.getElementById('sheetContainer').innerHTML = `
+    <div class="sheet-backdrop" onclick="closeSheet()">
+      <div class="sheet" onclick="event.stopPropagation()">
+        <div class="grabber"></div>
+        <div class="sheet-title">${title}</div>
+        <div class="sheet-sub">${sub}</div>
+        <div class="sheet-content">
+          ${wouldExceed ? `<div class="warning-banner">
+            <svg class="warning-banner-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <div class="warning-banner-text">
+              <strong>ব্যালেন্স অপর্যাপ্ত!</strong>
+              <span>এই খরচটি যোগ করলে ব্যালেন্স নেতিবাচক হয়ে যাবে। প্রথমে ইনকাম যোগ করুন।</span>
+            </div>
+          </div>` : ''}
+          <form onsubmit="submitForm(event)">
+            <div class="field">
+              <label class="field-label">পরিমাণ</label>
+              <div class="amount-box ${isExpense ? 'expense' : 'income'}">
+                <span class="amount-currency">৳</span>
+                <input type="number" inputmode="decimal" step="0.01" min="0" placeholder="0" value="${formAmount}" oninput="updateAmount(this.value)" required autofocus class="amount-input ${isExpense ? 'expense' : 'income'} ${wouldExceed ? 'blocked' : ''}" style="${isExpense ? (wouldExceed ? 'color:#e11d48' : '') : 'color:#059669'}">
+              </div>
+              ${balanceHint}
+            </div>
+            ${chipsHtml}
+            <div class="field">
+              <label class="field-label">${isExpense ? 'ক্যাটাগরি' : 'ইনকামের উৎস'}</label>
+              ${chips2Html}
+            </div>
+            <div class="field">
+              <label class="field-label">তারিখ</label>
+              <input type="date" class="input" value="${formDate}" oninput="formDate=this.value" required>
+            </div>
+            <div class="field">
+              <label class="field-label">বিবরণ <span style="text-transform:none;color:var(--gray-400)">(ঐচ্ছিক)</span></label>
+              <textarea class="textarea" placeholder="বিস্তারিত..." oninput="formDescription=this.value">${formDescription}</textarea>
+            </div>
+            <div class="sheet-actions">
+              <button type="button" class="btn-cancel" onclick="closeSheet()">বাতিল</button>
+              <button type="submit" class="btn-submit ${isExpense ? 'expense' : 'income'}" ${wouldExceed ? 'disabled' : ''}>${submitLabel}</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>`;
+}
+
+function updateAmount(v) {
+  formAmount = v;
+  // Update UI in-place without full re-render (preserves focus)
+  const s = getSummary();
+  const isExpense = sheetMode === 'add-expense' || sheetMode === 'edit-expense';
+  const isIncome = sheetMode === 'add-income' || sheetMode === 'edit-income';
+  const isEdit = sheetMode === 'edit-expense' || sheetMode === 'edit-income';
+  const currentBalance = s.balance;
+  const editingOrigAmount = isEdit && editingId
+    ? (isExpense ? state.expenses.find(x => x.id === editingId)?.amount : state.incomes.find(x => x.id === editingId)?.amount) || 0
+    : 0;
+  const effectiveBalance = isExpense ? currentBalance + editingOrigAmount : currentBalance;
+  const proposedAmount = parseFloat(v) || 0;
+  const wouldExceed = isExpense && proposedAmount > effectiveBalance;
+
+  // Update amount input color
+  const inp = document.querySelector('.amount-input');
+  if (inp) {
+    inp.style.color = isExpense ? (wouldExceed ? '#e11d48' : '#111827') : '#059669';
+    inp.classList.toggle('blocked', wouldExceed);
+  }
+
+  // Update balance hint
+  let hintHtml = '';
+  if (v && !isNaN(proposedAmount) && proposedAmount > 0) {
+    if (isExpense) {
+      const newBal = effectiveBalance - proposedAmount;
+      hintHtml = `<div class="balance-hint">খরচের পর ব্যালেন্স হবে: <span class="${wouldExceed ? 'bad' : 'ok'}">${fmtCur(newBal)}</span></div>`;
+    } else {
+      const newBal = currentBalance + proposedAmount;
+      hintHtml = `<div class="balance-hint">ইনকামের পর ব্যালেন্স হবে: <span class="ok">${fmtCur(newBal)}</span></div>`;
+    }
+  }
+  const oldHint = document.querySelector('.balance-hint');
+  if (oldHint) oldHint.remove();
+  if (hintHtml) {
+    const amountBox = document.querySelector('.amount-box');
+    if (amountBox && amountBox.parentNode) {
+      amountBox.insertAdjacentHTML('afterend', hintHtml);
+    }
+  }
+
+  // Update warning banner
+  const existingBanner = document.querySelector('.warning-banner');
+  if (wouldExceed && !existingBanner) {
+    const bannerHtml = `<div class="warning-banner">
+      <svg class="warning-banner-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <div class="warning-banner-text">
+        <strong>ব্যালেন্স অপর্যাপ্ত!</strong>
+        <span>এই খরচটি যোগ করলে ব্যালেন্স নেতিবাচক হয়ে যাবে। প্রথমে ইনকাম যোগ করুন।</span>
+      </div>
+    </div>`;
+    const content = document.querySelector('.sheet-content');
+    if (content) content.insertAdjacentHTML('afterbegin', bannerHtml);
+  } else if (!wouldExceed && existingBanner) {
+    existingBanner.remove();
+  }
+
+  // Update quick chips disabled state
+  if (sheetMode === 'add-expense') {
+    document.querySelectorAll('.chip.expense').forEach(chip => {
+      const amt = parseInt(chip.textContent.replace(/[^\d]/g, ''), 10);
+      chip.disabled = amt > currentBalance;
+    });
+  }
+
+  // Update submit button
+  const submitBtn = document.querySelector('button[type=submit]');
+  if (submitBtn) {
+    submitBtn.disabled = wouldExceed;
+    submitBtn.textContent = wouldExceed ? 'ব্যালেন্স অপর্যাপ্ত' : (isEdit ? 'আপডেট করুন' : (isExpense ? 'খরচ যোগ করুন' : 'ইনকাম যোগ করুন'));
+  }
+}
+function setAmount(v) { haptic(6); formAmount = v; renderSheet(); }
+function setCat(v) { haptic(6); if (sheetMode.includes('expense')) formCategory = v; else formSource = v; renderSheet(); }
+
+function submitForm(e) {
+  e.preventDefault();
+  const amountNum = parseFloat(formAmount);
+  if (isNaN(amountNum) || amountNum <= 0) { haptic([20,50,20]); alert('সঠিক পরিমাণ লিখুন'); return; }
+
+  const s = getSummary();
+  const isExpense = sheetMode === 'add-expense' || sheetMode === 'edit-expense';
+  const isIncome = sheetMode === 'add-income' || sheetMode === 'edit-income';
+
+  if (sheetMode === 'add-expense' && amountNum > s.balance) {
+    haptic([30,80,30,80,30]);
+    alert('ব্যালেন্স অপর্যাপ্ত! প্রথমে ইনকাম যোগ করুন।');
+    return;
+  }
+  if (sheetMode === 'edit-expense') {
+    const orig = state.expenses.find(x => x.id === editingId);
+    const effective = s.balance + (orig ? orig.amount : 0);
+    if (amountNum > effective) {
+      haptic([30,80,30,80,30]);
+      alert('ব্যালেন্স অপর্যাপ্ত! এই পরিমাণ আপডেট করা যাবে না।');
+      return;
+    }
+  }
+
+  const payload = {
+    amount: amountNum,
+    description: formDescription.trim() || null,
+    date: formDate,
+  };
+
+  if (sheetMode === 'add-expense') {
+    payload.id = uid();
+    payload.category = formCategory;
+    payload.createdAt = new Date().toISOString();
+    state.expenses.push(payload);
+    showIsland('খরচ যোগ হয়েছে', '✓', '#4ade80');
+  } else if (sheetMode === 'edit-expense') {
+    const idx = state.expenses.findIndex(x => x.id === editingId);
+    if (idx >= 0) {
+      state.expenses[idx] = { ...state.expenses[idx], ...payload };
+      showIsland('খরচ আপডেট হয়েছে', '✓', '#4ade80');
+    }
+  } else if (sheetMode === 'add-income') {
+    payload.id = uid();
+    payload.source = formSource;
+    payload.createdAt = new Date().toISOString();
+    state.incomes.push(payload);
+    showIsland('ইনকাম যোগ হয়েছে', '✓', '#4ade80');
+  } else if (sheetMode === 'edit-income') {
+    const idx = state.incomes.findIndex(x => x.id === editingId);
+    if (idx >= 0) {
+      state.incomes[idx] = { ...state.incomes[idx], ...payload };
+      showIsland('ইনকাম আপডেট হয়েছে', '✓', '#4ade80');
+    }
+  }
+
+  haptic([10,30,10]);
+  saveState();
+  closeSheet();
+  render();
+}
+
+function editItem(kind, id) {
+  openSheet(kind === 'expense' ? 'edit-expense' : 'edit-income', kind, id);
+}
+
+// ===== Delete =====
+function confirmDelete(kind, id) {
+  haptic(8);
+  document.getElementById('confirmContainer').innerHTML = `
+    <div class="confirm-overlay" onclick="closeConfirm()">
+      <div class="confirm-card" onclick="event.stopPropagation()">
+        <div class="confirm-title">${kind === 'expense' ? 'খরচ মুছে ফেলবেন?' : 'ইনকাম মুছে ফেলবেন?'}</div>
+        <div class="confirm-desc">এই কাজটি ফিরিয়ে আনা যাবে না। রেকর্ডটি স্থায়ীভাবে মুছে যাবে।</div>
+        <div class="confirm-actions">
+          <button class="confirm-btn cancel" onclick="closeConfirm()">বাতিল</button>
+          <button class="confirm-btn delete" onclick="doDelete('${kind}','${id}')">মুছে ফেলুন</button>
+        </div>
+      </div>
+    </div>`;
+}
+function closeConfirm() { document.getElementById('confirmContainer').innerHTML = ''; }
+function doDelete(kind, id) {
+  if (kind === 'expense') {
+    state.expenses = state.expenses.filter(x => x.id !== id);
+  } else {
+    state.incomes = state.incomes.filter(x => x.id !== id);
+  }
+  haptic([10,30,10]);
+  showIsland(kind === 'expense' ? 'খরচ মুছে ফেলা হয়েছে' : 'ইনকাম মুছে ফেলা হয়েছে', '🗑', '#fb7185');
+  saveState();
+  closeConfirm();
+  render();
+}
+
+// ===== Dynamic Island =====
+function showIsland(text, icon, color) {
+  const c = document.getElementById('islandContainer');
+  c.innerHTML = `<div class="island"><span style="color:${color}">${icon}</span><span>${text}</span></div>`;
+  setTimeout(() => { c.innerHTML = ''; }, 2200);
+}
+
+// ===== Init =====
+loadState();
+render();
+
+// Seed demo data if empty (first run)
+if (state.expenses.length === 0 && state.incomes.length === 0) {
+  state.incomes.push({ id: uid(), amount: 5000, source: 'বেতন', description: 'মাসিক বেতন', date: todayISO(), createdAt: new Date().toISOString() });
+  state.expenses.push({ id: uid(), amount: 250, category: 'খাবার', description: 'সকালের নাশতা', date: todayISO(), createdAt: new Date().toISOString() });
+  state.expenses.push({ id: uid(), amount: 120, category: 'যাতায়াত', description: 'রিকশা ভাড়া', date: todayISO(), createdAt: new Date().toISOString() });
+  state.expenses.push({ id: uid(), amount: 1500, category: 'বাজার', description: 'সবজি ও মুদি', date: todayISO(), createdAt: new Date().toISOString() });
+  saveState();
+  render();
+}
+</script>
+</body>
+</html>
